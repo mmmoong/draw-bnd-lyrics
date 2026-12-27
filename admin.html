@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#e8f5ff"><meta name="robots" content="noindex,nofollow"><title>제작자 · DRAW YOUR LYRICS</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html{color-scheme:light}body{margin:0;background:#eaf5ff;color:#183f61;font-family:Arial,"Apple SD Gothic Neo",sans-serif;min-height:100vh}main{width:min(92%,580px);margin:0 auto;padding:40px 0}h1{font-size:28px;margin:0 0 7px;letter-spacing:-1px}header{margin-bottom:25px}header p{margin:0;font-size:12px;color:#6485a1;letter-spacing:1px}a{color:#285e8b;font-size:13px;text-decoration:none}section{background:#fff;border:1px solid #c4dcef;border-radius:18px;padding:21px;margin:15px 0;box-shadow:0 8px 25px #3d668410}h2{font-size:18px;margin:0 0 16px}label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}input,textarea{width:100%;padding:12px;font:16px Arial,"Apple SD Gothic Neo",sans-serif;border:1px solid #b6d1e7;border-radius:10px;color:#183f61;background:#fbfdff}textarea{min-height:160px;resize:vertical;line-height:1.55}button{font:700 13px Arial,"Apple SD Gothic Neo",sans-serif;border:1px solid #b7d1e4;border-radius:10px;background:#f1f8ff;color:#245983;padding:12px 15px;cursor:pointer}button.primary{background:#245983;color:#fff;border-color:#245983}button.danger{color:#a13f3f;background:#fff5f5;border-color:#efd6d6}button:disabled{opacity:.55;cursor:default}.full{width:100%;margin-top:20px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.buttons{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.status{font-size:13px;line-height:1.5;margin:10px 0 0;color:#537897;white-space:pre-wrap}.status.error{color:#ad3636}.entry{padding:15px 0;border-bottom:1px solid #d9e7f0}.entry:last-child{border:0;padding-bottom:0}.entry strong{font-size:14px}.entry p{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:9px 0}.muted{color:#67859d;font-size:12px}.count{font-size:12px;color:#67859d}#search{font-size:14px;margin-bottom:8px}.banner{background:#fff8e7;border:1px solid #e9d9a6;color:#604e25;border-radius:13px;padding:14px;font-size:13px;line-height:1.6}
+</style></head><body><main><header class="row"><div><h1>가사 관리</h1><p>BOYNEXTDOOR · 제작자 전용</p></div><a href="./index.html">방문자 페이지 →</a></header>
+<div id="setup" class="banner" hidden>아직 데이터베이스가 연결되지 않았어요<br>연결 설정을 완료한 뒤 로그인할 수 있어요</div>
+<section id="login"><h2>관리자 로그인</h2><form id="loginForm"><label for="email">이메일</label><input id="email" type="email" required autocomplete="username" placeholder="이메일 입력"><label for="password">비밀번호</label><input id="password" type="password" required autocomplete="current-password" placeholder="비밀번호 입력"><button class="primary full" id="loginButton" type="submit">로그인</button></form><p class="status" id="loginStatus" role="status"></p></section>
+<div id="workspace" hidden>
+<section><div class="row"><div><strong>관리자 로그인 완료</strong><p class="muted" id="account"></p></div><button id="logout" type="button">로그아웃</button></div></section>
+<section id="editor"><h2 id="editorTitle">새 가사 등록</h2><form id="editForm"><label for="song">곡 제목</label><input id="song" maxlength="150" required placeholder="곡 제목"><label for="lyric">가사 구절</label><textarea id="lyric" maxlength="2000" required placeholder="줄바꿈을 넣어 입력해 주세요"></textarea><p class="muted">저장하면 모든 방문자에게 반영돼요</p><div class="buttons"><button class="primary" id="submit" type="submit">가사 저장</button><button id="cancelEdit" type="button" hidden>수정 취소</button></div></form><p class="status" id="editStatus" role="status"></p></section>
+<section><div class="row"><h2 style="margin:0">등록한 가사</h2><span class="count" id="count">0개</span></div><label for="search">검색</label><input id="search" placeholder="곡 제목 또는 가사 검색"><div id="list"></div><p class="status" id="listStatus" role="status"></p></section></div>
+</main><script>
+window.BND_CONFIG=Object.freeze({"url": "https://bfreupyghszlxfcgrudf.supabase.co", "publishableKey": "sb_publishable_pFs-cNyPgm7RO3sbwxWwLA_UN1OzjBt"});
+</script><script>
+(function(){
+"use strict";
+const c=window.BND_CONFIG||{};
+const url=String(c.url||"").trim().replace(/\/+$/,""), key=String(c.publishableKey||"").trim();
+function anonJWT(s){try{const part=s.split(".")[1];return JSON.parse(atob(part.replace(/-/g,"+").replace(/_/g,"/"))).role==="anon"}catch{return false}}
+const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)&&(key.startsWith("sb_publishable_")||anonJWT(key)));
+async function request(path,{method="GET",body,token,headers={}}={}){
+ if(!configured)throw Error("데이터베이스 연결 설정이 필요해요");
+ const h={apikey:key,...headers};
+ if(token)h.Authorization="Bearer "+token;
+ else if(anonJWT(key))h.Authorization="Bearer "+key;
+ if(body!==undefined)h["Content-Type"]="application/json";
+ const r=await fetch(url+path,{method,headers:h,cache:"no-store",...(body!==undefined?{body:JSON.stringify(body)}:{})});
+ const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null}catch{}
+ if(!r.ok){const e=Error("요청을 처리하지 못했어요");e.status=r.status;e.code=data?.code||data?.error_code||"";throw e}
+ return data;
+}
+async function lyrics(token){const result=[];for(let offset=0;;offset+=500){const batch=await request("/rest/v1/bnd_lyrics?select=id,song,lyric&order=id.asc&limit=500&offset="+offset,{token});if(!Array.isArray(batch))throw Error("가사 목록을 읽지 못했어요");result.push(...batch);if(batch.length<500)return result}}
+window.BND_API=Object.freeze({
+ configured,
+ lyrics,
+ signIn:(email,password)=>request("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}}),
+ refresh:refresh_token=>request("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token}}),
+ signOut:token=>request("/auth/v1/logout?scope=local",{method:"POST",token}),
+ whoAmI:token=>request("/rest/v1/bnd_admins?select=user_id&limit=1",{token}),
+ add:(song,lyric,token)=>request("/rest/v1/bnd_lyrics",{method:"POST",token,body:{song,lyric},headers:{Prefer:"return=representation"}}),
+ edit:(id,song,lyric,token)=>request("/rest/v1/bnd_lyrics?id=eq."+encodeURIComponent(id),{method:"PATCH",token,body:{song,lyric},headers:{Prefer:"return=representation"}}),
+ remove:(id,token)=>request("/rest/v1/bnd_lyrics?id=eq."+encodeURIComponent(id),{method:"DELETE",token,headers:{Prefer:"return=representation"}})
+});
+})();
+
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),api=window.BND_API;
+let session=null, rows=[], editing=null,busy=false,confirmId=null;
+function status(id,txt,error=false){const e=$(id);e.textContent=txt;e.classList.toggle('error',error)}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function setBusy(value){busy=value;for(const id of ['loginButton','submit','logout','cancelEdit'])$(id).disabled=value;for(const b of $('list').querySelectorAll('button'))b.disabled=value}
+function sessionFrom(data){return {...data,expires_at:data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600)}}
+async function token(){if(!session)throw Error('로그인이 필요해요');if(session.expires_at<=Date.now()/1000+60)session=sessionFrom(await api.refresh(session.refresh_token));return session.access_token}
+function resetEditor(){editing=null;$('song').value='';$('lyric').value='';$('editorTitle').textContent='새 가사 등록';$('submit').textContent='가사 저장';$('cancelEdit').hidden=true;status('editStatus','')}
+function lock(message='') {session=null;rows=[];confirmId=null;resetEditor();$('workspace').hidden=true;$('login').hidden=false;$('password').value='';status('loginStatus',message,!!message)}
+function failure(error,id){if(error.status===401){lock('로그인이 만료됐어요 다시 로그인해 주세요');return}status(id,error.status===403?'가사를 수정할 권한이 없어요':'연결에 실패했어요 다시 시도해 주세요',true)}
+function render(){
+ $('count').textContent=rows.length+'개';
+ const q=$('search').value.trim().toLocaleLowerCase(), list=$('list');list.replaceChildren();
+ const shown=rows.filter(v=>(v.song+' '+v.lyric).toLocaleLowerCase().includes(q));
+ if(!shown.length){list.append(el('p','muted',q?'검색 결과가 없어요':'등록된 가사가 없어요'));return}
+ for(const v of shown){const box=el('article','entry');box.append(el('strong','',v.song),el('p','',v.lyric));const group=el('div','buttons');const edit=el('button','','수정');edit.type='button';edit.disabled=busy;edit.onclick=()=>{if(busy)return;confirmId=null;editing=v.id;$('song').value=v.song;$('lyric').value=v.lyric;$('editorTitle').textContent='가사 수정';$('submit').textContent='수정 저장';$('cancelEdit').hidden=false;status('editStatus','');render();$('editor').scrollIntoView({behavior:'smooth'})};const del=el('button','danger',confirmId===v.id?'정말 삭제하기':'삭제');del.type='button';del.disabled=busy;del.onclick=async()=>{if(busy)return;if(confirmId!==v.id){confirmId=v.id;render();return}setBusy(true);try{const result=await api.remove(v.id,await token());if(!Array.isArray(result)||result.length!==1)throw Error('not removed');if(editing===v.id)resetEditor();confirmId=null;await reload();status('listStatus','삭제했어요')}catch(e){failure(e,'listStatus')}finally{setBusy(false)}};group.append(edit,del);if(confirmId===v.id){const cancel=el('button','','취소');cancel.type='button';cancel.onclick=()=>{confirmId=null;render()};group.append(cancel)}box.append(group);list.append(box)}
+}
+async function reload(){rows=await api.lyrics(await token());render()}
+$('loginForm').onsubmit=async e=>{e.preventDefault();if(busy||!api.configured)return;setBusy(true);status('loginStatus','로그인 중…');try{session=sessionFrom(await api.signIn($('email').value.trim(),$('password').value));$('password').value='';const allowed=await api.whoAmI(await token());if(!Array.isArray(allowed)||!allowed.length){await api.signOut(session.access_token).catch(()=>{});lock('제작자 계정만 로그인할 수 있어요');return}await reload();$('account').textContent=session.user?.email||$('email').value.trim();$('login').hidden=true;$('workspace').hidden=false;status('loginStatus','')}catch(e){lock(e.status===400||e.status===401?'이메일 또는 비밀번호를 확인해 주세요':'로그인에 실패했어요 연결 설정을 확인해 주세요')}finally{setBusy(false)}};
+$('editForm').onsubmit=async e=>{e.preventDefault();if(busy||!session)return;const song=$('song').value.trim(),lyric=$('lyric').value.trim();if(!song||!lyric){status('editStatus','곡 제목과 가사를 모두 입력해 주세요',true);return}const id=editing;setBusy(true);status('editStatus','저장 중…');try{const t=await token();const result=id===null?await api.add(song,lyric,t):await api.edit(id,song,lyric,t);if(!Array.isArray(result)||result.length!==1)throw Error('not saved');resetEditor();confirmId=null;await reload();status('editStatus','저장했어요 방문자 페이지에도 반영됩니다')}catch(e){failure(e,'editStatus')}finally{setBusy(false)}};
+$('cancelEdit').onclick=resetEditor;$('search').oninput=render;$('logout').onclick=async()=>{if(busy)return;setBusy(true);try{if(session)await api.signOut(session.access_token)}catch{}finally{lock();setBusy(false)}};
+if(!api.configured){$('setup').hidden=false;$('loginButton').disabled=true}
+</script></body></html>
